@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workspace Analytics Console — Northshore Mutual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ink: #1a1a17;
+    --ink-soft: #3a3a35;
+    --ink-mute: #6b6b62;
+    --bone: #f5f1e8;
+    --bone-dark: #ebe6d8;
+    --paper: #faf7ee;
+    --rule: #d8d2c0;
+    --rule-soft: #e6e0cd;
+    --ochre: #b8711a;
+    --ochre-soft: #d4a155;
+    --terra: #a8442a;
+    --moss: #5a6b3a;
+    --slate: #4a5568;
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Inter', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+
+  /* === LAYOUT === */
+  .app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--ink); color: var(--bone); padding: 32px 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .main { padding: 56px 64px 96px; max-width: 1180px; }
+
+  /* === SIDEBAR === */
+  .brand { font-family: var(--serif); font-size: 22px; font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; margin-bottom: 4px; }
+  .brand em { font-style: italic; color: var(--ochre-soft); }
+  .brand-sub { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bone-dark); opacity: 0.65; }
+  .nav { margin-top: 48px; display: flex; flex-direction: column; gap: 2px; }
+  .nav-section { font-family: var(--mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ochre-soft); margin: 24px 0 8px 12px; }
+  .nav-section:first-child { margin-top: 0; }
+  .nav button { all: unset; cursor: pointer; padding: 9px 12px; font-size: 13px; color: var(--bone-dark); border-left: 2px solid transparent; transition: all 0.15s; display: flex; align-items: center; gap: 10px; }
+  .nav button:hover { color: var(--bone); background: rgba(255,255,255,0.04); }
+  .nav button.active { color: var(--bone); border-left-color: var(--ochre); background: rgba(184,113,26,0.08); }
+  .nav button .num { font-family: var(--mono); font-size: 10px; color: var(--ink-mute); width: 16px; }
+  .nav button.active .num { color: var(--ochre-soft); }
+  .footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 11px; color: var(--ink-mute); }
+  .footer a { color: var(--bone-dark); text-decoration: none; }
+
+  /* === DOCUMENT HEADER === */
+  .doc-header { border-bottom: 1px solid var(--rule); padding-bottom: 32px; margin-bottom: 48px; }
+  .doc-meta { display: flex; gap: 24px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 16px; }
+  .doc-meta span { display: flex; align-items: center; gap: 6px; }
+  .doc-meta .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ochre); }
+  .doc-title { font-family: var(--serif); font-size: 44px; font-weight: 500; line-height: 1.05; letter-spacing: -0.025em; margin-bottom: 12px; }
+  .doc-title em { font-style: italic; color: var(--ochre); font-weight: 400; }
+  .doc-deck { font-family: var(--serif); font-size: 19px; font-weight: 400; line-height: 1.4; color: var(--ink-soft); max-width: 720px; font-style: italic; }
+
+  /* === SECTION HEADERS === */
+  .section-num { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--ochre); margin-bottom: 8px; }
+  .section-title { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.15; letter-spacing: -0.015em; margin-bottom: 32px; }
+  .h3 { font-family: var(--serif); font-size: 19px; font-weight: 500; margin-bottom: 12px; letter-spacing: -0.01em; }
+  .h4 { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 12px; }
+  p { margin-bottom: 16px; max-width: 70ch; color: var(--ink-soft); }
+  p strong { color: var(--ink); font-weight: 500; }
+
+  /* === HERO STATS === */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 32px 0 48px; }
+  .stat { padding: 24px 24px 24px 0; border-right: 1px solid var(--rule-soft); }
+  .stat:last-child { border-right: none; padding-right: 0; }
+  .stat-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 8px; }
+  .stat-value { font-family: var(--serif); font-size: 36px; font-weight: 500; line-height: 1; letter-spacing: -0.02em; color: var(--ink); }
+  .stat-value em { font-style: italic; color: var(--ochre); }
+  .stat-note { font-size: 12px; color: var(--ink-mute); margin-top: 6px; }
+
+  /* === CARDS / PANELS === */
+  .panel { background: white; border: 1px solid var(--rule); padding: 28px; margin-bottom: 24px; }
+  .panel-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--rule-soft); }
+  .panel-title h3 { font-family: var(--serif); font-size: 20px; font-weight: 500; }
+  .panel-title .label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--ink-mute); }
+
+  /* === TABLES === */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-mute); padding: 10px 12px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  td { padding: 12px; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+  tr:hover td { background: var(--bone); }
+  td.num { font-family: var(--mono); text-align: right; }
+  td.mono { font-family: var(--mono); font-size: 12px; }
+
+  /* === BADGES === */
+  .badge { display: inline-block; padding: 3px 8px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 2px; }
+  .badge.ready { background: #dde6cf; color: var(--moss); }
+  .badge.partial { background: #f3e0c4; color: var(--ochre); }
+  .badge.notready { background: #ecd0c4; color: var(--terra); }
+  .badge.high { background: #ecd0c4; color: var(--terra); }
+  .badge.medium { background: #f3e0c4; color: var(--ochre); }
+  .badge.low { background: #dde6cf; color: var(--moss); }
+  .badge.under { background: #ecd0c4; color: var(--terra); }
+  .badge.over { background: #d4dde6; color: var(--slate); }
+  .badge.balanced { background: #dde6cf; color: var(--moss); }
+
+  /* === SQL VIEW BLOCKS === */
+  .sql-block { background: var(--ink); color: var(--bone-dark); padding: 20px 24px; font-family: var(--mono); font-size: 12px; line-height: 1.6; margin: 16px 0; overflow-x: auto; border-left: 3px solid var(--ochre); }
+  .sql-block .kw { color: var(--ochre-soft); }
+  .sql-block .fn { color: #a8d4a8; }
+  .sql-block .str { color: #e8c08e; }
+  .sql-block .com { color: var(--ink-mute); font-style: italic; }
+
+  /* === METRIC CARDS (framework page) === */
+  .metric-card { border: 1px solid var(--rule); background: white; padding: 24px; margin-bottom: 16px; }
+  .metric-card .name { font-family: var(--serif); font-size: 21px; font-weight: 500; margin-bottom: 4px; }
+  .metric-card .formula { font-family: var(--mono); font-size: 12px; color: var(--ochre); background: var(--bone); padding: 8px 12px; margin: 12px 0; display: inline-block; border-radius: 2px; }
+  .metric-card .meta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--rule-soft); }
+  .metric-card .meta-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 4px; }
+  .metric-card .meta-value { font-size: 13px; color: var(--ink-soft); }
+
+  /* === ROADMAP === */
+  .phase { display: grid; grid-template-columns: 120px 1fr; gap: 32px; padding: 32px 0; border-bottom: 1px solid var(--rule-soft); }
+  .phase:last-child { border-bottom: none; }
+  .phase-num { font-family: var(--serif); font-size: 64px; font-weight: 500; line-height: 1; color: var(--ochre); font-style: italic; }
+  .phase-time { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-mute); margin-top: 8px; }
+  .phase-title { font-family: var(--serif); font-size: 26px; font-weight: 500; margin-bottom: 16px; letter-spacing: -0.015em; }
+  .phase ul { padding-left: 18px; margin: 12px 0; }
+  .phase li { font-size: 14px; color: var(--ink-soft); margin-bottom: 6px; line-height: 1.5; }
+  .phase .good-looks { background: var(--bone); border-left: 3px solid var(--ochre); padding: 16px 20px; margin-top: 16px; font-style: italic; font-family: var(--serif); font-size: 16px; color: var(--ink); }
+  .phase .good-looks-label { font-family: var(--sans); font-style: normal; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ochre); margin-bottom: 6px; }
+
+  /* === CHART CONTAINER === */
+  .chart-wrap { position: relative; height: 300px; margin-top: 8px; }
+  .chart-wrap.tall { height: 380px; }
+
+  /* === HEATMAP === */
+  .heatmap { display: grid; grid-template-columns: 100px repeat(5, 1fr); gap: 2px; }
+  .heat-cell { padding: 12px 8px; text-align: center; font-family: var(--mono); font-size: 12px; color: white; }
+  .heat-label { padding: 12px 8px; font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; }
+  .heat-header { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--ink-mute); text-align: center; padding: 6px; }
+
+  /* === VIEW CONTROLS === */
+  .controls { display: flex; gap: 8px; margin-bottom: 24px; }
+  .controls button { all: unset; cursor: pointer; padding: 6px 14px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); border: 1px solid var(--rule); transition: all 0.15s; }
+  .controls button.active { background: var(--ink); color: var(--bone); border-color: var(--ink); }
+  .controls button:hover:not(.active) { color: var(--ink); border-color: var(--ink); }
+
+  /* === HIDE/SHOW VIEWS === */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* === MISC === */
+  .pull-quote { font-family: var(--serif); font-size: 22px; font-weight: 400; line-height: 1.4; font-style: italic; color: var(--ink); padding: 24px 0 24px 32px; border-left: 2px solid var(--ochre); margin: 32px 0; max-width: 720px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .ascii-rule { font-family: var(--mono); color: var(--rule); margin: 24px 0; user-select: none; letter-spacing: -0.5px; }
+
+  /* responsive */
+  @media (max-width: 1100px) {
+    .app { grid-template-columns: 200px 1fr; }
+    .main { padding: 40px 32px 64px; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .heatmap { grid-template-columns: 80px repeat(5, 1fr); font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ========== SIDEBAR ========== -->
+  <aside class="sidebar">
+    <div class="brand">Workspace<br><em>Analytics</em></div>
+    <div class="brand-sub">Console · Q1 2026</div>
+
+    <nav class="nav">
+      <div class="nav-section">Document</div>
+      <button class="nav-btn active" data-view="executive"><span class="num">01</span>Executive summary</button>
+      <button class="nav-btn" data-view="framework"><span class="num">02</span>Metrics framework</button>
+      <button class="nav-btn" data-view="readiness"><span class="num">03</span>Source readiness</button>
+
+      <div class="nav-section">Console</div>
+      <button class="nav-btn" data-view="dashboard"><span class="num">04</span>Workspace console</button>
+
+      <div class="nav-section">Forward</div>
+      <button class="nav-btn" data-view="roadmap"><span class="num">05</span>Roadmap</button>
+    </nav>
+
+    <div class="footer">
+      Prepared by<br>
+      <strong style="color: var(--bone);">Umesh Narayanappa</strong><br><br>
+      <a href="#">linkedin.com/in/umeshn</a>
+    </div>
+  </aside>
+
+  <!-- ========== MAIN ========== -->
+  <main class="main">
+
+    <!-- ===== EXECUTIVE SUMMARY ===== -->
+    <section class="view active" id="view-executive">
+      <header class="doc-header">
+        <div class="doc-meta">
+          <span><span class="dot"></span>Northshore Mutual</span>
+          <span>Campus Strategy &amp; Design</span>
+          <span>90-day baseline · Q1 2026</span>
+        </div>
+        <h1 class="doc-title">A clear, credible measurement<br>of <em>how our workspace is used</em>.</h1>
+        <p class="doc-deck">A foundational analytics capability — defining what to measure, evaluating what we can reliably measure today, and delivering decision-ready views that inform space allocation, campus planning, and future workspace design.</p>
+      </header>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">Campus seats</div>
+          <div class="stat-value" id="stat-seats">—</div>
+          <div class="stat-note">Across 4 buildings · 33 floors</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Peak utilization</div>
+          <div class="stat-value"><em id="stat-peak">—</em></div>
+          <div class="stat-note">Wednesdays · campus average</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Off-peak utilization</div>
+          <div class="stat-value" id="stat-offpeak">—</div>
+          <div class="stat-note">Mondays + Fridays · campus avg</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Source systems</div>
+          <div class="stat-value">6</div>
+          <div class="stat-note">3 ready · 2 partial · 1 not ready</div>
+        </div>
+      </div>
+
+      <div class="section-num">§ 01.1 — The problem we're solving</div>
+      <h2 class="section-title">Space decisions are being made without consistent evidence.</h2>
+      <p>Northshore Mutual operates a <strong>~6,840-employee hybrid workforce</strong> across four buildings — 33 floors of varied vintage and design vocabulary. Today, four data sources speak about workspace use, but none agrees with the others, and none has been canonicalized for decision-making.</p>
+      <p>Campus Strategy &amp; Design leaders are making <strong>real estate, allocation, and re-stack decisions</strong> based on inconsistent reporting and anecdote. The cost of this isn't theoretical — it shows up as overbuilt floors that sit empty Tuesdays, and team neighborhoods that overflow on Wednesdays.</p>
+
+      <div class="pull-quote">
+        "We need to know what 'good' looks like — and have one number for it that everyone agrees on."
+        <div style="font-family: var(--sans); font-style: normal; font-size: 13px; color: var(--ink-mute); margin-top: 12px;">— from a Campus Strategy stakeholder interview</div>
+      </div>
+
+      <div class="section-num">§ 01.2 — What this engagement delivers</div>
+      <h2 class="section-title">A workspace measurement capability — not just dashboards.</h2>
+
+      <div class="grid-3" style="margin-bottom: 32px;">
+        <div class="panel" style="margin: 0;">
+          <div class="h4">Definition</div>
+          <p style="font-size: 14px; margin: 0;">A metrics framework that aligns to real planning decisions — with explicit assumptions, calculation logic, and OpenBlue as the authoritative source for inventory.</p>
+        </div>
+        <div class="panel" style="margin: 0;">
+          <div class="h4">Diagnosis</div>
+          <p style="font-size: 14px; margin: 0;">An honest scorecard of every data source — what we can reliably measure today, where the gaps are, and what to use vs. wait on.</p>
+        </div>
+        <div class="panel" style="margin: 0;">
+          <div class="h4">Decision-ready views</div>
+          <p style="font-size: 14px; margin: 0;">Four foundational views that translate the data into questions Campus Strategy actually asks — not reports nobody reads.</p>
+        </div>
+      </div>
+
+      <div class="section-num">§ 01.3 — What's already showing up in the data</div>
+      <h2 class="section-title">Three early signals worth pulling on.</h2>
+
+      <div class="panel">
+        <div class="panel-title">
+          <h3>Campus utilization · trailing 90 days</h3>
+          <span class="label">Source: badge feed × OpenBlue</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart-trend"></canvas>
+        </div>
+        <p style="font-size: 13px; color: var(--ink-mute); margin-top: 16px; margin-bottom: 0;"><strong style="color: var(--ochre);">Signal 1:</strong> A pronounced Tue/Wed/Thu peak with Mon/Fri valleys means we're sizing the campus for a 3-day demand. The other 2 days are paying rent for empty seats.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <h3>Space type performance</h3>
+            <span class="label">Inventory vs. demand</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-spacetype"></canvas>
+          </div>
+          <p style="font-size: 13px; color: var(--ink-mute); margin-top: 16px; margin-bottom: 0;"><strong style="color: var(--ochre);">Signal 2:</strong> Focus rooms and phone booths run at 75–80%+. Large meeting rooms sit at ~31%. The mix is wrong for a hybrid-era workforce.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <h3>Allocation reconciliation</h3>
+            <span class="label">Top 6 teams</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-allocation"></canvas>
+          </div>
+          <p style="font-size: 13px; color: var(--ink-mute); margin-top: 16px; margin-bottom: 0;"><strong style="color: var(--ochre);">Signal 3:</strong> Several teams hold seat assignments well above their peak attendance. A reconciliation could free 600–900 seats without adding any real estate.</p>
+        </div>
+      </div>
+
+      <div class="ascii-rule">— · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · —</div>
+
+      <div class="section-num">§ 01.4 — How to read this document</div>
+      <p>This console is structured as a working deliverable, not a finished report. Section <strong>02</strong> defines the metrics framework. Section <strong>03</strong> evaluates the data sources behind it. Section <strong>04</strong> is the live console — the views that translate data into decisions. Section <strong>05</strong> is the 12–18 month roadmap from "data integrity" to "decision-grade insight."</p>
+    </section>
+
+    <!-- ===== METRICS FRAMEWORK ===== -->
+    <section class="view" id="view-framework">
+      <header class="doc-header">
+        <div class="doc-meta">
+          <span><span class="dot"></span>Section 02</span>
+          <span>Metrics framework</span>
+        </div>
+        <h1 class="doc-title">What we measure, <em>how we calculate it</em>, and why it matters.</h1>
+        <p class="doc-deck">Five core metrics aligned to real campus planning decisions. Each carries an explicit definition, calculation logic, source-of-truth, and the decision it informs — so the same number means the same thing across every report.</p>
+      </header>
+
+      <div class="section-num">§ 02.1 — Design principle</div>
+      <p><strong>OpenBlue is the authoritative source for space inventory.</strong> Every metric that touches "what space exists" reconciles to OpenBlue first. Other sources (sensors, badge, reservations) are layered on top — never substituted. This is the single most important decision in the framework. It eliminates the "which number is right?" conversation.</p>
+
+      <div class="ascii-rule">———————————————————————————————————————————</div>
+
+      <!-- METRIC 1 -->
+      <div class="metric-card">
+        <div class="name">1 · Reliable seat supply</div>
+        <p style="font-size: 14px; color: var(--ink-soft); margin: 8px 0 0;">The count of seats available for assignment, by building × floor × space type, reconciled to OpenBlue and adjusted for unavailable inventory.</p>
+        <div class="formula">reliable_seats = openblue.seats - (out_of_service + reserved_executive + capital_project_floors)</div>
+        <div class="meta-row">
+          <div>
+            <div class="meta-label">Source of truth</div>
+            <div class="meta-value">OpenBlue (inventory) × FM service status × project plan</div>
+          </div>
+          <div>
+            <div class="meta-label">Decision informed</div>
+            <div class="meta-value">Allocation, re-stack capacity, sublease feasibility</div>
+          </div>
+          <div>
+            <div class="meta-label">Refresh</div>
+            <div class="meta-value">Weekly · last-known-good snapshot</div>
+          </div>
+          <div>
+            <div class="meta-label">Known assumption</div>
+            <div class="meta-value">Treats neighborhood-assigned seats as supply (not demand)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- METRIC 2 -->
+      <div class="metric-card">
+        <div class="name">2 · Peak day utilization</div>
+        <p style="font-size: 14px; color: var(--ink-soft); margin: 8px 0 0;">The highest-day-of-week observed utilization rate, calculated over a rolling 8-week window. Used for capacity sizing — averaging hides the real demand.</p>
+        <div class="formula">peak_util = MAX(daily_occupied / reliable_seats) over rolling 8w window, by building × dow</div>
+        <div class="meta-row">
+          <div>
+            <div class="meta-label">Source of truth</div>
+            <div class="meta-value">Badge feed (presence) ÷ reliable_seats (OpenBlue)</div>
+          </div>
+          <div>
+            <div class="meta-label">Decision informed</div>
+            <div class="meta-value">Capacity risk, peak-day overflow planning</div>
+          </div>
+          <div>
+            <div class="meta-label">Refresh</div>
+            <div class="meta-value">Daily</div>
+          </div>
+          <div>
+            <div class="meta-label">Known assumption</div>
+            <div class="meta-value">Badge tailgating ~3-5% upward bias; documented & reported alongside</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- METRIC 3 -->
+      <div class="metric-card">
+        <div class="name">3 · Capacity risk index</div>
+        <p style="font-size: 14px; color: var(--ink-soft); margin: 8px 0 0;">A categorical signal flagging building × day-of-week combinations approaching unsafe density. Translates utilization into action thresholds.</p>
+        <div class="formula">risk = HIGH if peak_util > 0.85, MEDIUM if 0.70-0.85, LOW if < 0.70</div>
+        <div class="meta-row">
+          <div>
+            <div class="meta-label">Source of truth</div>
+            <div class="meta-value">Derived from peak_util</div>
+          </div>
+          <div>
+            <div class="meta-label">Decision informed</div>
+            <div class="meta-value">Where to add capacity, where to consolidate</div>
+          </div>
+          <div>
+            <div class="meta-label">Threshold rationale</div>
+            <div class="meta-value">85% reflects effective full-occupancy once collaboration spaces are excluded</div>
+          </div>
+          <div>
+            <div class="meta-label">Known assumption</div>
+            <div class="meta-value">Thresholds will be revisited after sensor coverage hits 90%+</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- METRIC 4 -->
+      <div class="metric-card">
+        <div class="name">4 · Space type performance</div>
+        <p style="font-size: 14px; color: var(--ink-soft); margin: 8px 0 0;">For each space type, the demand-adjusted utilization — accounting for booking no-shows on reservable spaces. Tells design which space types are working.</p>
+        <div class="formula">demand_index = utilization_pct × (1 - no_show_pct) × 100</div>
+        <div class="meta-row">
+          <div>
+            <div class="meta-label">Source of truth</div>
+            <div class="meta-value">Sensors (utilization) × reservation system (no-shows)</div>
+          </div>
+          <div>
+            <div class="meta-label">Decision informed</div>
+            <div class="meta-value">Future workspace design, mix changes, retrofit priorities</div>
+          </div>
+          <div>
+            <div class="meta-label">Verdict thresholds</div>
+            <div class="meta-value">&gt;75% under-supplied · 40-75% balanced · &lt;40% over-supplied</div>
+          </div>
+          <div>
+            <div class="meta-label">Known assumption</div>
+            <div class="meta-value">Sensor coverage is 71% — gaps documented & reported</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- METRIC 5 -->
+      <div class="metric-card">
+        <div class="name">5 · Allocation reconciliation</div>
+        <p style="font-size: 14px; color: var(--ink-soft); margin: 8px 0 0;">For each team, the gap between assigned seats and observed peak attendance. Surfaces over-allocation that could be reclaimed without footprint reduction.</p>
+        <div class="formula">over_under = assigned_seats - peak_day_attendance</div>
+        <div class="meta-row">
+          <div>
+            <div class="meta-label">Source of truth</div>
+            <div class="meta-value">OpenBlue (assignments) × badge (peak) × HR (team)</div>
+          </div>
+          <div>
+            <div class="meta-label">Decision informed</div>
+            <div class="meta-value">Team allocation negotiations, neighborhood right-sizing</div>
+          </div>
+          <div>
+            <div class="meta-label">Refresh</div>
+            <div class="meta-value">Weekly · trailing 8 weeks</div>
+          </div>
+          <div>
+            <div class="meta-label">Known assumption</div>
+            <div class="meta-value">Treats badged-into-building as "in-seat" — sensor-level upgrade in Phase 2</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-num" style="margin-top: 48px;">§ 02.2 — Calculation logic, in SQL</div>
+      <p>Every metric above is implemented as a Postgres view in our staging environment. Below: the canonical definitions, executable and version-controlled.</p>
+
+      <div class="sql-block"><span class="com">-- Metric 1: Reliable seat supply (by building × floor × space type)</span>
+<span class="kw">CREATE OR REPLACE VIEW</span> v_reliable_seat_supply <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+  s.building_id,
+  s.floor,
+  s.space_type,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> seats_in_inventory,
+  <span class="fn">COUNT</span>(*) <span class="fn">FILTER</span> (<span class="kw">WHERE</span> s.status <span class="kw">NOT IN</span> (<span class="str">'OUT_OF_SERVICE'</span>, <span class="str">'CAPITAL_PROJECT'</span>)) <span class="kw">AS</span> reliable_seats
+<span class="kw">FROM</span> openblue.spaces s
+<span class="kw">GROUP BY</span> s.building_id, s.floor, s.space_type;</div>
+
+      <div class="sql-block"><span class="com">-- Metric 3: Capacity risk by building × day-of-week (rolling 8-week window)</span>
+<span class="kw">CREATE OR REPLACE VIEW</span> v_capacity_risk <span class="kw">AS</span>
+<span class="kw">WITH</span> daily <span class="kw">AS</span> (
+  <span class="kw">SELECT</span>
+    b.building_id,
+    <span class="fn">DATE_TRUNC</span>(<span class="str">'day'</span>, b.event_ts) <span class="kw">AS</span> day,
+    <span class="fn">EXTRACT</span>(dow <span class="kw">FROM</span> b.event_ts) <span class="kw">AS</span> dow,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> b.employee_id) <span class="kw">AS</span> headcount
+  <span class="kw">FROM</span> badge_events b
+  <span class="kw">WHERE</span> b.event_ts &gt;= <span class="fn">NOW</span>() - <span class="kw">INTERVAL</span> <span class="str">'8 weeks'</span>
+  <span class="kw">GROUP BY</span> 1, 2, 3
+)
+<span class="kw">SELECT</span>
+  d.building_id,
+  d.dow,
+  <span class="fn">MAX</span>(d.headcount::float / s.reliable_seats) <span class="kw">AS</span> peak_util,
+  <span class="kw">CASE</span>
+    <span class="kw">WHEN</span> <span class="fn">MAX</span>(d.headcount::float / s.reliable_seats) &gt; 0.85 <span class="kw">THEN</span> <span class="str">'HIGH'</span>
+    <span class="kw">WHEN</span> <span class="fn">MAX</span>(d.headcount::float / s.reliable_seats) &gt; 0.70 <span class="kw">THEN</span> <span class="str">'MEDIUM'</span>
+    <span class="kw">ELSE</span> <span class="str">'LOW'</span>
+  <span class="kw">END</span> <span class="kw">AS</span> risk_level
+<span class="kw">FROM</span> daily d
+<span class="kw">JOIN</span> (<span class="kw">SELECT</span> building_id, <span class="fn">SUM</span>(reliable_seats) <span class="kw">AS</span> reliable_seats <span class="kw">FROM</span> v_reliable_seat_supply <span class="kw">GROUP BY</span> 1) s
+  <span class="kw">USING</span> (building_id)
+<span class="kw">GROUP BY</span> d.building_id, d.dow;</div>
+    </section>
+
+    <!-- ===== SOURCE READINESS ===== -->
+    <section class="view" id="view-readiness">
+      <header class="doc-header">
+        <div class="doc-meta">
+          <span><span class="dot"></span>Section 03</span>
+          <span>Data source readiness</span>
+        </div>
+        <h1 class="doc-title">An honest scorecard <em>of what we can measure today.</em></h1>
+        <p class="doc-deck">Six data sources evaluated on coverage, integrity, refresh cadence, and the decisions each can credibly support. The point is not to grade systems — it's to be precise about which numbers we trust today, and which need investment before they earn the right to drive a decision.</p>
+      </header>
+
+      <div class="panel">
+        <div class="panel-title">
+          <h3>Source assessment summary</h3>
+          <span class="label">As of Q1 2026</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Purpose</th>
+              <th class="num">Coverage</th>
+              <th class="num">Integrity</th>
+              <th>Refresh</th>
+              <th>API</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="readiness-rows">
+            <!-- filled by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-num">§ 03.1 — Detail by source</div>
+      <h2 class="section-title">Where each source can — and can't — be trusted today.</h2>
+      <div id="readiness-detail">
+        <!-- filled by JS -->
+      </div>
+
+      <div class="section-num" style="margin-top: 48px;">§ 03.2 — Implications for the framework</div>
+      <p>Three of six sources are decision-ready today: <strong>OpenBlue, badge feed, and HR roster</strong>. These three combined are sufficient to deliver Phase 1 of the framework — seat supply, peak utilization, capacity risk, and allocation reconciliation. <strong>Sensors and reservations</strong> are partial — usable for directional space type performance but not yet for binding decisions. <strong>Wi-Fi association</strong> data is not ready and should not be relied on until the privacy and de-duplication issues are resolved.</p>
+
+      <p><strong>The practical sequence:</strong> ship Phase 1 metrics on the three ready sources, layer sensor data into Phase 2 once coverage hits 90%+, defer Wi-Fi to Phase 3 contingent on privacy review.</p>
+    </section>
+
+    <!-- ===== DASHBOARD / CONSOLE ===== -->
+    <section class="view" id="view-dashboard">
+      <header class="doc-header">
+        <div class="doc-meta">
+          <span><span class="dot"></span>Section 04</span>
+          <span>Live console</span>
+        </div>
+        <h1 class="doc-title">The console — <em>four views, four decisions.</em></h1>
+        <p class="doc-deck">Each view answers a question Campus Strategy actually asks. Each is sourced from named SQL views above. Each carries the assumptions that make the number defensible.</p>
+      </header>
+
+      <div class="controls">
+        <button class="ctrl-btn active" data-tab="capacity">Capacity risk</button>
+        <button class="ctrl-btn" data-tab="seatsupply">Seat supply</button>
+        <button class="ctrl-btn" data-tab="spaceperf">Space type performance</button>
+        <button class="ctrl-btn" data-tab="alloc">Allocation reconciliation</button>
+      </div>
+
+      <!-- TAB: CAPACITY -->
+      <div class="dash-tab active" id="tab-capacity">
+        <div class="panel">
+          <div class="panel-title">
+            <h3>Capacity risk · building × day-of-week</h3>
+            <span class="label">Source: v_capacity_risk · 8-week rolling</span>
+          </div>
+          <p style="font-size: 14px; margin-bottom: 24px;">Where the campus runs hot. Cells flagged HIGH approach unsafe density on peak days. The pattern is unmistakable — Tuesday and Wednesday are the binding constraint on three of four buildings.</p>
+          <div class="heatmap" id="heatmap"></div>
+          <p style="font-size: 13px; color: var(--ink-mute); margin-top: 24px; margin-bottom: 0;"><strong style="color: var(--ink);">Decision this informs:</strong> Whether to add seats in Tower One (peak HIGH) or shift demand toward Commons (consistently LOW). The data favors demand-shifting over capital expansion.</p>
+        </div>
+      </div>
+
+      <!-- TAB: SEAT SUPPLY -->
+      <div class="dash-tab" id="tab-seatsupply">
+        <div class="panel">
+          <div class="panel-title">
+            <h3>Reliable seat supply · by building &amp; space type</h3>
+            <span class="label">Source: v_reliable_seat_supply</span>
+          </div>
+          <p style="font-size: 14px; margin-bottom: 24px;">The denominator for every other metric. Reconciles OpenBlue inventory against operational status — out-of-service, executive-reserved, and capital project floors are excluded.</p>
+          <div class="chart-wrap tall">
+            <canvas id="chart-supply"></canvas>
+          </div>
+          <p style="font-size: 13px; color: var(--ink-mute); margin-top: 24px; margin-bottom: 0;"><strong style="color: var(--ink);">Decision this informs:</strong> Negotiations with team leaders about allocation. The conversation starts from agreed inventory — not from a spreadsheet someone built last quarter.</p>
+        </div>
+      </div>
+
+      <!-- TAB: SPACE PERF -->
+      <div class="dash-tab" id="tab-spaceperf">
+        <div class="panel">
+          <div class="panel-title">
+            <h3>Space type performance · demand-adjusted utilization</h3>
+            <span class="label">Source: v_space_type_performance</span>
+          </div>
+          <p style="font-size: 14px; margin-bottom: 24px;">Tells design which space types are pulling their weight. Adjusts for no-shows on reservable spaces — large meeting rooms book frequently but show up only ~70% of the time.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Space type</th>
+                <th>Category</th>
+                <th class="num">Inventory</th>
+                <th class="num">Utilization</th>
+                <th class="num">No-show</th>
+                <th class="num">Demand index</th>
+                <th>Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="spaceperf-rows"></tbody>
+          </table>
+          <p style="font-size: 13px; color: var(--ink-mute); margin-top: 24px; margin-bottom: 0;"><strong style="color: var(--ink);">Decision this informs:</strong> The design vocabulary for the next refresh cycle. Add focus rooms and phone booths; convert under-supplied large rooms to medium rooms or team neighborhoods.</p>
+        </div>
+      </div>
+
+      <!-- TAB: ALLOCATION -->
+      <div class="dash-tab" id="tab-alloc">
+        <div class="panel">
+          <div class="panel-title">
+            <h3>Team allocation reconciliation</h3>
+            <span class="label">Source: v_seat_supply × badge presence</span>
+          </div>
+          <p style="font-size: 14px; margin-bottom: 24px;">Assigned seats vs. peak-day attendance. Where the gap is large, the team is over-allocated relative to actual demand — seats that could be reclaimed without footprint reduction.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Team</th>
+                <th>Primary building</th>
+                <th class="num">Headcount</th>
+                <th class="num">Assigned seats</th>
+                <th class="num">Peak attendance</th>
+                <th class="num">Util / assigned</th>
+                <th class="num">Reclaimable</th>
+              </tr>
+            </thead>
+            <tbody id="alloc-rows"></tbody>
+          </table>
+          <p style="font-size: 13px; color: var(--ink-mute); margin-top: 24px; margin-bottom: 0;"><strong style="color: var(--ink);">Decision this informs:</strong> Where to start the allocation conversation. Six teams account for roughly 70% of the total reclaimable seat opportunity — start there.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ROADMAP ===== -->
+    <section class="view" id="view-roadmap">
+      <header class="doc-header">
+        <div class="doc-meta">
+          <span><span class="dot"></span>Section 05</span>
+          <span>Roadmap</span>
+        </div>
+        <h1 class="doc-title">A 12–18 month path from <em>data integrity to design feedback.</em></h1>
+        <p class="doc-deck">Three phases, sequenced from foundation to forward-looking. Each phase carries explicit deliverables, a definition of "good," and the moment the capability is durable enough to live without contractor support.</p>
+      </header>
+
+      <div id="roadmap-phases"></div>
+
+      <div class="ascii-rule" style="margin: 64px 0 32px;">— · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · — · —</div>
+
+      <div class="section-num">§ 05.4 — Sustainment</div>
+      <h2 class="section-title">Designed to outlast the contract.</h2>
+      <p>Every artifact in this engagement — the metric definitions, SQL views, source readiness scorecard, and the dashboard layer — is documented and version-controlled. By month 15, ownership transitions to the permanent FM analytics team. The contractor's job is to make the role redundant, not indispensable.</p>
+      <p><strong>The success criterion:</strong> a year after handoff, leaders are still using these metrics, with these definitions, to make these decisions — and the team that owns them is internal.</p>
+    </section>
+  </main>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
