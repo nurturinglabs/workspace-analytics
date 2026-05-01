@@ -2,7 +2,7 @@
 
 A working analytics capability for evidence-based campus planning, built as a portfolio piece in response to a Workspace Analytics Lead role at a Milwaukee financial services firm.
 
-**Live demo:** [your-vercel-url-here]
+**Live demo:** https://workspace-analytics-project.vercel.app/
 **Author:** Umesh Narayanappa
 
 ---
